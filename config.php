@@ -1,9 +1,8 @@
-<?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
 
-// Aiven MySQL connection details from Render
+<?php
+session_start();
+
+// Aiven MySQL database credentials from Render
 $host = getenv("DB_HOST");
 $dbname = getenv("DB_NAME");
 $username = getenv("DB_USER");
@@ -11,7 +10,6 @@ $password = getenv("DB_PASS");
 $port = getenv("DB_PORT");
 
 try {
-
     $pdo = new PDO(
         "mysql:host=$host;port=$port;dbname=$dbname;charset=utf8mb4",
         $username,
@@ -24,17 +22,13 @@ try {
     );
 
 } catch (PDOException $e) {
-
-    error_log($e->getMessage());
+    error_log("Database connection error: " . $e->getMessage());
     die("Database connection failed. Please check database settings.");
-
 }
 
 function requireLogin() {
-
     if (!isset($_SESSION["user_id"])) {
         header("Location: login.php");
         exit;
     }
-
 }
