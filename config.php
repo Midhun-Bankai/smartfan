@@ -1,6 +1,8 @@
-
 <?php
-session_start();
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 // Aiven MySQL database credentials from Render
 $host = getenv("DB_HOST");
