@@ -1,0 +1,310 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartFan - Human Detection Simulation</title>
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5f9;
+    color: #172033;
+}
+
+header {
+    background: #142b4a;
+    color: white;
+    padding: 22px 8%;
+}
+
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin-bottom: 0;
+    color: #cbd5e1;
+}
+
+.container {
+    max-width: 1000px;
+    margin: 35px auto;
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 25px;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 3px 15px #0000000d;
+}
+
+.input-area {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+input, select, button {
+    padding: 13px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    font-size: 16px;
+}
+
+input {
+    width: 140px;
+}
+
+button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #1d4ed8;
+}
+
+.status-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 18px;
+}
+
+.status-box {
+    padding: 25px;
+    background: #f8fafc;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.status-box h2 {
+    font-size: 28px;
+    margin: 10px;
+}
+
+.fan {
+    font-size: 75px;
+    display: inline-block;
+}
+
+.spinning {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.on {
+    color: #16a34a;
+}
+
+.off {
+    color: #dc2626;
+}
+
+.timer {
+    font-size: 30px;
+    font-weight: bold;
+    color: #2563eb;
+}
+
+.log {
+    padding: 10px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.note {
+    color: #64748b;
+    font-size: 13px;
+}
+
+@media(max-width:600px) {
+    .status-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>SmartFan</h1>
+    <p>Human Detection Based Automatic Fan Control System</p>
+</header>
+
+<div class="container">
+
+    <div class="card">
+        <h2>Human Detection Simulation</h2>
+        <p>Enter a simulated sensor value to test the automatic fan.</p>
+
+        <div class="input-area">
+            <input type="number" id="sensorValue" min="0" max="1" placeholder="Enter 0 or 1">
+            
+            <button onclick="processDetection()">Submit Value</button>
+            
+            <select id="offDelay">
+                <option value="10">10 Seconds</option>
+                <option value="30" selected>30 Seconds</option>
+                <option value="60">1 Minute</option>
+            </select>
+        </div>
+
+        <p class="note">1 = Human detected | 0 = No human detected</p>
+    </div>
+
+    <div class="status-grid">
+
+        <div class="status-box">
+            <h3>Human Detection</h3>
+            <h2 id="humanStatus">Waiting</h2>
+            <p id="humanMessage">Enter a sensor value</p>
+        </div>
+
+        <div class="status-box">
+            <h3>Fan Status</h3>
+            <div class="fan" id="fanIcon">🌀</div>
+            <h2 id="fanStatus" class="off">OFF</h2>
+            <p id="fanMessage">Fan is stopped</p>
+        </div>
+
+    </div>
+
+    <div class="card">
+        <h2>Automatic OFF Timer</h2>
+        <p id="timer" class="timer">--</p>
+        <p id="timerMessage">Timer is waiting</p>
+    </div>
+
+    <div class="card">
+        <h2>Activity History</h2>
+        <div id="history">
+            <p>No activities yet.</p>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let countdown;
+let remaining = 0;
+
+const sensorInput = document.getElementById("sensorValue");
+const humanStatus = document.getElementById("humanStatus");
+const humanMessage = document.getElementById("humanMessage");
+const fanStatus = document.getElementById("fanStatus");
+const fanMessage = document.getElementById("fanMessage");
+const fanIcon = document.getElementById("fanIcon");
+const timer = document.getElementById("timer");
+const timerMessage = document.getElementById("timerMessage");
+const historyBox = document.getElementById("history");
+
+function addHistory(message) {
+    if (historyBox.innerHTML.includes("No activities yet.")) {
+        historyBox.innerHTML = "";
+    }
+
+    const entry = document.createElement("div");
+    entry.className = "log";
+    entry.textContent = new Date().toLocaleTimeString() + " - " + message;
+    historyBox.prepend(entry);
+}
+
+function stopTimer() {
+    clearInterval(countdown);
+    countdown = null;
+    remaining = 0;
+}
+
+function turnFanOn() {
+    stopTimer();
+
+    humanStatus.textContent = "DETECTED";
+    humanStatus.className = "on";
+    humanMessage.textContent = "Person is present";
+
+    fanStatus.textContent = "ON";
+    fanStatus.className = "on";
+    fanMessage.textContent = "Fan is running automatically";
+
+    fanIcon.classList.add("spinning");
+
+    timer.textContent = "--";
+    timerMessage.textContent = "Fan is ON";
+
+    addHistory("Human detected - Fan turned ON");
+}
+
+function turnFanOff() {
+    stopTimer();
+
+    fanStatus.textContent = "OFF";
+    fanStatus.className = "off";
+    fanMessage.textContent = "Fan is stopped";
+
+    fanIcon.classList.remove("spinning");
+
+    timer.textContent = "00";
+    timerMessage.textContent = "Timer completed - Fan OFF";
+
+    addHistory("Timer completed - Fan turned OFF");
+}
+
+function startTimer() {
+    stopTimer();
+
+    remaining = Number(document.getElementById("offDelay").value);
+
+    timerMessage.textContent = "Room empty - Fan will turn OFF after delay";
+    timer.textContent = remaining + " sec";
+
+    countdown = setInterval(function() {
+        remaining--;
+
+        timer.textContent = remaining + " sec";
+
+        if (remaining <= 0) {
+            turnFanOff();
+        }
+    }, 1000);
+}
+
+function processDetection() {
+    const value = sensorInput.value.trim();
+
+    if (value !== "0" && value !== "1") {
+        alert("Please enter only 1 or 0.");
+        return;
+    }
+
+    if (value === "1") {
+        turnFanOn();
+    } else {
+        humanStatus.textContent = "NOT DETECTED";
+        humanStatus.className = "off";
+        humanMessage.textContent = "Room is empty";
+
+        addHistory("No human detected - OFF timer started");
+        startTimer();
+    }
+
+    sensorInput.value = "";
+}
+</script>
+
+</body>
+</html>
