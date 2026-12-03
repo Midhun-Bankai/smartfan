@@ -1,6 +1,7 @@
-
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 // Aiven MySQL connection details from Render
 $host = getenv("DB_HOST");
